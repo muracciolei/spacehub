@@ -1,0 +1,2743 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#050810">
+  <meta name="description" content="SPACE HUB - Live Intelligence from Earth's Space Agencies">
+  <title>SPACE HUB | Space Intelligence Dashboard</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@0.294.0/dist/umd/lucide.min.js"></script>
+  
+  <style>
+    /* ==================== CSS VARIABLES ==================== */
+    :root[data-theme="dark"] {
+      --bg-primary: #050810;
+      --bg-secondary: #0a0f1e;
+      --bg-card: rgba(255,255,255,0.04);
+      --bg-card-hover: rgba(255,255,255,0.08);
+      --border: rgba(0, 212, 255, 0.15);
+      --border-active: rgba(0, 212, 255, 0.4);
+      --text-primary: #e8f4f8;
+      --text-secondary: #7a9bb5;
+      --text-muted: #3d5a72;
+      --accent-cyan: #00d4ff;
+      --accent-orange: #ff6b35;
+      --accent-green: #39ff87;
+      --accent-red: #ff3b3b;
+      --accent-yellow: #ffd000;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+      --shadow-glow: 0 0 20px rgba(0, 212, 255, 0.3);
+      --glass: rgba(255,255,255,0.03);
+      --scanline: rgba(0, 212, 255, 0.03);
+    }
+
+    :root[data-theme="light"] {
+      --bg-primary: #f0f4f8;
+      --bg-secondary: #dce8f0;
+      --bg-card: rgba(255,255,255,0.85);
+      --bg-card-hover: rgba(255,255,255,1);
+      --border: rgba(26, 58, 92, 0.15);
+      --border-active: rgba(0, 119, 168, 0.4);
+      --text-primary: #0d1f2d;
+      --text-secondary: #3a5a78;
+      --text-muted: #7a9bb5;
+      --accent-cyan: #0077a8;
+      --accent-orange: #d4520a;
+      --accent-green: #1a8a4a;
+      --accent-red: #c42a2a;
+      --accent-yellow: #b89600;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.1);
+      --shadow-glow: 0 0 20px rgba(0, 119, 168, 0.2);
+      --glass: rgba(255,255,255,0.7);
+      --scanline: rgba(0, 119, 168, 0.02);
+    }
+
+    /* ==================== BASE STYLES ==================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Scanline overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        var(--scanline) 2px,
+        var(--scanline) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.5;
+    }
+
+    /* Star field background */
+    .star-field {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .star {
+      position: absolute;
+      background: white;
+      border-radius: 50%;
+      animation: twinkle var(--duration) ease-in-out infinite;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: var(--base-opacity); }
+      50% { opacity: var(--peak-opacity); }
+    }
+
+    /* ==================== TYPOGRAPHY ==================== */
+    h1, h2, h3, h4, h5, h6 {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* ==================== LAYOUT ==================== */
+    #app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* ==================== HEADER ==================== */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      padding-top: calc(12px + env(safe-area-inset-top, 0px));
+      backdrop-filter: blur(12px);
+    }
+
+    .header-content {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .logo-section {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-orange), var(--accent-cyan));
+      background-size: 200% 100%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: shimmer 3s linear infinite;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    .subtitle {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      display: none;
+    }
+
+    @media (min-width: 480px) {
+      .subtitle { display: block; }
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .header-btn:hover, .header-btn:active {
+      background: var(--bg-card-hover);
+      border-color: var(--border-active);
+      color: var(--accent-cyan);
+    }
+
+    .last-updated {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Animated gradient line */
+    .header-line {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-orange), var(--accent-cyan));
+      background-size: 200% 100%;
+      animation: gradientMove 4s linear infinite;
+    }
+
+    @keyframes gradientMove {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    /* ==================== FEED STATUS BAR ==================== */
+    .feed-status-bar {
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      transition: max-height 0.3s ease;
+    }
+
+    .feed-status-bar.collapsed {
+      max-height: 40px;
+    }
+
+    .feed-status-bar.expanded {
+      max-height: 300px;
+    }
+
+    .feed-status-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .feed-status-header:hover {
+      background: var(--bg-card);
+    }
+
+    .feed-status-title {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .feed-status-list {
+      padding: 0 16px 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 8px;
+      font-size: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .feed-status-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: var(--bg-card);
+      border-radius: 4px;
+    }
+
+    .feed-status-item .status-icon {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .feed-status-item .status-icon.online { background: var(--accent-green); }
+    .feed-status-item .status-icon.delayed { background: var(--accent-yellow); }
+    .feed-status-item .status-icon.offline { background: var(--accent-red); }
+
+    /* ==================== MAIN CONTENT ==================== */
+    main {
+      flex: 1;
+      padding: 16px;
+      max-width: 1400px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    section {
+      display: none;
+    }
+
+    section.active {
+      display: block;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==================== BOTTOM TAB BAR ==================== */
+    .tab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 0;
+      padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+      z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+
+    .tab-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 16px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+      min-width: 64px;
+      min-height: 44px;
+    }
+
+    .tab-btn i {
+      width: 24px;
+      height: 24px;
+    }
+
+    .tab-btn span {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 500;
+    }
+
+    .tab-btn:hover, .tab-btn:active {
+      color: var(--text-secondary);
+    }
+
+    .tab-btn.active {
+      color: var(--accent-cyan);
+    }
+
+    .tab-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 24px;
+      height: 3px;
+      background: var(--accent-cyan);
+      border-radius: 2px;
+      box-shadow: 0 0 10px var(--accent-cyan);
+    }
+
+    /* ==================== FEED WALL ==================== */
+    .feed-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+      align-items: center;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      padding: 8px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .filter-btn:hover, .filter-btn:active {
+      background: var(--bg-card-hover);
+      border-color: var(--border-active);
+    }
+
+    .filter-btn.active {
+      background: var(--accent-cyan);
+      color: var(--bg-primary);
+      border-color: var(--accent-cyan);
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 200px;
+      position: relative;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 10px 16px 10px 40px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.9rem;
+      transition: all 0.2s ease;
+    }
+
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .search-box input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-box i {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      width: 18px;
+      height: 18px;
+    }
+
+    /* Feed Grid */
+    .feed-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 481px) {
+      .feed-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 769px) {
+      .feed-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    /* Feed Card */
+    .feed-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.32, 1);
+      position: relative;
+      animation: cardFadeIn 0.4s ease backwards;
+    }
+
+    .feed-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--agency-color, var(--accent-green));
+    }
+
+    .feed-card:hover, .feed-card:active {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow);
+      border-color: var(--border-active);
+    }
+
+    @keyframes cardFadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .feed-card-image {
+      width: 100%;
+      height: 160px;
+      object-fit: cover;
+      background: var(--bg-secondary);
+    }
+
+    .feed-card-content {
+      padding: 16px;
+    }
+
+    .feed-card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .feed-card-agency {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--agency-color, var(--accent-cyan));
+      padding: 4px 8px;
+      background: rgba(0,0,0,0.2);
+      border-radius: 4px;
+    }
+
+    .feed-card-date {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      white-space: nowrap;
+    }
+
+    .feed-card-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.4;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+    }
+
+    .feed-card-title a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .feed-card-title a:hover {
+      color: var(--accent-cyan);
+    }
+
+    .feed-card-excerpt {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 12px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .feed-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .feed-card-category {
+      font-size: 0.7rem;
+      padding: 4px 10px;
+      background: var(--bg-secondary);
+      border-radius: 12px;
+      color: var(--text-secondary);
+    }
+
+    .feed-card-link {
+      font-size: 0.75rem;
+      color: var(--accent-cyan);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .feed-card-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Skeleton Loading */
+    .skeleton-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .skeleton-image {
+      width: 100%;
+      height: 160px;
+      background: linear-gradient(90deg, var(--bg-secondary) 25%, var(--bg-card) 50%, var(--bg-secondary) 75%);
+      background-size: 200% 100%;
+      animation: skeleton 1.5s ease-in-out infinite;
+    }
+
+    .skeleton-content {
+      padding: 16px;
+    }
+
+    .skeleton-line {
+      height: 12px;
+      background: linear-gradient(90deg, var(--bg-secondary) 25%, var(--bg-card) 50%, var(--bg-secondary) 75%);
+      background-size: 200% 100%;
+      animation: skeleton 1.5s ease-in-out infinite;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+
+    .skeleton-line.title { height: 20px; width: 80%; }
+    .skeleton-line.text { width: 100%; }
+    .skeleton-line.text-2 { width: 60%; }
+
+    @keyframes skeleton {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Load More */
+    .load-more {
+      display: flex;
+      justify-content: center;
+      margin-top: 24px;
+    }
+
+    .load-more-btn {
+      padding: 12px 32px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .load-more-btn:hover, .load-more-btn:active {
+      background: var(--accent-cyan);
+      color: var(--bg-primary);
+      border-color: var(--accent-cyan);
+    }
+
+    /* ==================== ANALYTICS ==================== */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    @media (min-width: 769px) {
+      .analytics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .chart-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      backdrop-filter: blur(8px);
+    }
+
+    .chart-card h3 {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .chart-container {
+      position: relative;
+      height: 250px;
+    }
+
+    .chart-container.doughnut {
+      height: 300px;
+    }
+
+    /* ==================== CALCULATIONS LAB ==================== */
+    .calc-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    @media (min-width: 769px) {
+      .calc-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .calc-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .calc-card h3 {
+      font-size: 1rem;
+      color: var(--accent-cyan);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .calc-card h3 i {
+      width: 20px;
+      height: 20px;
+    }
+
+    .calc-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .calc-input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .calc-input-group label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .calc-input-group input,
+    .calc-input-group select {
+      padding: 10px 12px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+    }
+
+    .calc-input-group input:focus,
+    .calc-input-group select:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+    }
+
+    .calc-btn {
+      padding: 10px 20px;
+      background: var(--accent-cyan);
+      border: none;
+      border-radius: 6px;
+      color: var(--bg-primary);
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .calc-btn:hover, .calc-btn:active {
+      box-shadow: var(--shadow-glow);
+    }
+
+    .calc-result {
+      margin-top: 16px;
+      padding: 16px;
+      background: var(--bg-secondary);
+      border-radius: 8px;
+      border-left: 3px solid var(--accent-cyan);
+    }
+
+    .calc-result-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .calc-result-item:last-child {
+      border-bottom: none;
+    }
+
+    .calc-result-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .calc-result-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      color: var(--accent-cyan);
+      font-weight: 600;
+    }
+
+    .calc-formula {
+      margin-top: 12px;
+      padding: 12px;
+      background: rgba(0,0,0,0.2);
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    /* ISS Tracker */
+    .iss-tracker {
+      grid-column: 1 / -1;
+    }
+
+    .iss-map {
+      width: 100%;
+      height: 300px;
+      background: var(--bg-secondary);
+      border-radius: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .iss-map svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .iss-dot {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: var(--accent-cyan);
+      border-radius: 50%;
+      box-shadow: 0 0 20px var(--accent-cyan);
+      animation: issPulse 2s ease-in-out infinite;
+      transform: translate(-50%, -50%);
+    }
+
+    @keyframes issPulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.5); }
+    }
+
+    .iss-data {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .iss-data-item {
+      background: var(--bg-secondary);
+      padding: 12px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .iss-data-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .iss-data-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1rem;
+      color: var(--accent-cyan);
+      font-weight: 600;
+    }
+
+    /* ==================== LAUNCHES ==================== */
+    .launches-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .launch-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .launch-card:hover, .launch-card:active {
+      border-color: var(--border-active);
+    }
+
+    .launch-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      background: var(--bg-secondary);
+      cursor: pointer;
+    }
+
+    .launch-status {
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .launch-status.go {
+      background: var(--accent-green);
+      color: var(--bg-primary);
+    }
+
+    .launch-status.tbd {
+      background: var(--accent-yellow);
+      color: var(--bg-primary);
+    }
+
+    .launch-status.hold {
+      background: var(--accent-orange);
+      color: var(--bg-primary);
+    }
+
+    .launch-status.success {
+      background: var(--accent-cyan);
+      color: var(--bg-primary);
+    }
+
+    .launch-status.failure {
+      background: var(--accent-red);
+      color: white;
+    }
+
+    .launch-card-content {
+      padding: 16px;
+    }
+
+    .launch-name {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .launch-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .launch-meta-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .launch-meta-item i {
+      width: 16px;
+      height: 16px;
+      color: var(--text-muted);
+    }
+
+    .launch-countdown {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .countdown-unit {
+      flex: 1;
+      text-align: center;
+      padding: 12px;
+      background: var(--bg-secondary);
+      border-radius: 8px;
+    }
+
+    .countdown-value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+
+    .countdown-label {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    .launch-description {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .launch-details {
+      display: none;
+      padding: 16px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-secondary);
+    }
+
+    .launch-card.expanded .launch-details {
+      display: block;
+    }
+
+    /* ==================== SETTINGS PANEL ==================== */
+    .settings-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 200;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .settings-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .settings-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      max-width: 400px;
+      background: var(--bg-secondary);
+      border-left: 1px solid var(--border);
+      z-index: 201;
+      transform: translateX(100%);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.32, 1);
+      overflow-y: auto;
+      padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .settings-overlay.active .settings-panel {
+      transform: translateX(0);
+    }
+
+    .settings-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: var(--bg-secondary);
+    }
+
+    .settings-header h2 {
+      font-size: 1.1rem;
+    }
+
+    .settings-close {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 8px;
+    }
+
+    .settings-content {
+      padding: 16px;
+    }
+
+    .settings-group {
+      margin-bottom: 24px;
+    }
+
+    .settings-group-title {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 12px;
+    }
+
+    .settings-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .settings-item-label {
+      font-size: 0.9rem;
+    }
+
+    .settings-toggle {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      background: var(--bg-primary);
+      border-radius: 14px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .settings-toggle.active {
+      background: var(--accent-cyan);
+    }
+
+    .settings-toggle::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 24px;
+      height: 24px;
+      background: white;
+      border-radius: 50%;
+      transition: transform 0.2s ease;
+    }
+
+    .settings-toggle.active::after {
+      transform: translateX(20px);
+    }
+
+    .settings-select {
+      padding: 8px 12px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-primary);
+      font-family: inherit;
+    }
+
+    .settings-btn {
+      width: 100%;
+      padding: 12px;
+      background: var(--accent-orange);
+      border: none;
+      border-radius: 8px;
+      color: white;
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+
+    /* ==================== LOADING SCREEN ==================== */
+    #loading-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--bg-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+
+    #loading-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .loading-radar {
+      width: 120px;
+      height: 120px;
+      position: relative;
+      margin-bottom: 32px;
+    }
+
+    .loading-radar::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 80px;
+      height: 80px;
+      border: 2px solid var(--accent-cyan);
+      border-radius: 50%;
+      animation: radarPulse 2s ease-in-out infinite;
+    }
+
+    .loading-radar::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 40px;
+      height: 40px;
+      border: 2px solid var(--accent-cyan);
+      border-radius: 50%;
+      animation: radarPulse 2s ease-in-out infinite 0.3s;
+    }
+
+    .loading-sweep {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 60px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent-cyan));
+      transform-origin: left center;
+      animation: radarSweep 2s linear infinite;
+    }
+
+    @keyframes radarPulse {
+      0%, 100% { opacity: 0.3; transform: translate(-50%, -50%) scale(1); }
+      50% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+    }
+
+    @keyframes radarSweep {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1rem;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      animation: loadingBlink 1s ease-in-out infinite;
+    }
+
+    @keyframes loadingBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .loading-subtext {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    /* ==================== UTILITIES ==================== */
+    .hidden {
+      display: none !important;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <!-- Star Field Background -->
+  <div class="star-field" id="starField"></div>
+
+  <!-- Loading Screen -->
+  <div id="loading-screen">
+    <div class="loading-radar">
+      <div class="loading-sweep"></div>
+    </div>
+    <div class="loading-text" id="loadingText">ESTABLISHING UPLINK...</div>
+    <div class="loading-subtext" id="loadingSubtext">Connecting to space agency feeds</div>
+  </div>
+
+  <!-- App -->
+  <div id="app">
+    <!-- Header -->
+    <header>
+      <div class="header-content">
+        <div class="logo-section">
+          <div class="logo">SPACE HUB</div>
+          <div class="subtitle">Live Intelligence from Earth's Space Agencies</div>
+        </div>
+        <div class="header-actions">
+          <span class="last-updated" id="lastUpdated"></span>
+          <button class="header-btn" id="themeToggle" aria-label="Toggle theme">
+            <i data-lucide="moon" id="themeIcon"></i>
+          </button>
+          <button class="header-btn" id="settingsBtn" aria-label="Settings">
+            <i data-lucide="settings"></i>
+          </button>
+        </div>
+      </div>
+      <div class="header-line"></div>
+    </header>
+
+    <!-- Feed Status Bar -->
+    <div class="feed-status-bar collapsed" id="feedStatusBar">
+      <div class="feed-status-header" id="feedStatusHeader">
+        <span class="feed-status-title">
+          <i data-lucide="wifi" style="width:14px;height:14px;"></i>
+          Feed Status
+        </span>
+        <i data-lucide="chevron-down" id="statusChevron" style="width:16px;height:16px;"></i>
+      </div>
+      <div class="feed-status-list" id="feedStatusList"></div>
+    </div>
+
+    <!-- Main Content -->
+    <main>
+      <!-- Feed Wall -->
+      <section id="feedWall" class="active">
+        <div class="feed-controls">
+          <div class="filter-bar" id="filterBar">
+            <button class="filter-btn active" data-filter="all">ALL</button>
+            <button class="filter-btn" data-filter="NASA">NASA</button>
+            <button class="filter-btn" data-filter="ESA">ESA</button>
+            <button class="filter-btn" data-filter="SpaceX">SpaceX</button>
+            <button class="filter-btn" data-filter="LAUNCHES">Launches</button>
+            <button class="filter-btn" data-filter="SCIENCE">Science</button>
+            <button class="filter-btn" data-filter="EXPLORATION">Exploration</button>
+          </div>
+          <div class="search-box">
+            <i data-lucide="search"></i>
+            <input type="text" id="searchInput" placeholder="Search feeds...">
+          </div>
+        </div>
+        <div class="feed-grid" id="feedGrid"></div>
+        <div class="load-more" id="loadMore">
+          <button class="load-more-btn" id="loadMoreBtn">Load More</button>
+        </div>
+      </section>
+
+      <!-- Analytics -->
+      <section id="analytics">
+        <div class="analytics-grid">
+          <div class="chart-card">
+            <h3>Agency Activity</h3>
+            <div class="chart-container doughnut">
+              <canvas id="agencyChart"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>Publication Timeline</h3>
+            <div class="chart-container">
+              <canvas id="timelineChart"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>Topic Categories</h3>
+            <div class="chart-container">
+              <canvas id="categoryChart"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>Launch Frequency</h3>
+            <div class="chart-container">
+              <canvas id="launchChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Calculations Lab -->
+      <section id="calcLab">
+        <div class="calc-grid">
+          <!-- Orbital Period Calculator -->
+          <div class="calc-card">
+            <h3><i data-lucide="orbit"></i> Orbital Period Calculator</h3>
+            <div class="calc-form">
+              <div class="calc-input-group">
+                <label>Semi-major Axis</label>
+                <input type="number" id="orbitalAxis" placeholder="e.g., 6778 (km)" value="6778">
+              </div>
+              <div class="calc-input-group">
+                <label>Central Body</label>
+                <select id="orbitalBody">
+                  <option value="earth">Earth</option>
+                  <option value="moon">Moon</option>
+                  <option value="sun">Sun</option>
+                  <option value="mars">Mars</option>
+                  <option value="jupiter">Jupiter</option>
+                </select>
+              </div>
+              <button class="calc-btn" id="calcOrbital">Calculate</button>
+              <div class="calc-result" id="orbitalResult">
+                <div class="calc-result-item">
+                  <span class="calc-result-label">Orbital Period</span>
+                  <span class="calc-result-value" id="orbitalPeriod">--</span>
+                </div>
+                <div class="calc-result-item">
+                  <span class="calc-result-label">Orbital Velocity</span>
+                  <span class="calc-result-value" id="orbitalVelocity">--</span>
+                </div>
+                <div class="calc-result-item">
+                  <span class="calc-result-label">Escape Velocity</span>
+                  <span class="calc-result-value" id="escapeVelocity">--</span>
+                </div>
+              </div>
+              <div class="calc-formula">T = 2π√(a³/μ) — Kepler's Third Law</div>
+            </div>
+          </div>
+
+          <!-- Delta-V Calculator -->
+          <div class="calc-card">
+            <h3><i data-lucide="rocket"></i> Delta-V Estimator</h3>
+            <div class="calc-form">
+              <div class="calc-input-group">
+                <label>Current Altitude (km)</label>
+                <input type="number" id="currentAlt" placeholder="e.g., 400" value="400">
+              </div>
+              <div class="calc-input-group">
+                <label>Target Altitude (km)</label>
+                <input type="number" id="targetAlt" placeholder="e.g., 36000" value="35786">
+              </div>
+              <div class="calc-input-group">
+                <label>Body</label>
+                <select id="deltavBody">
+                  <option value="earth">Earth</option>
+                  <option value="mars">Mars</option>
+                </select>
+              </div>
+              <button class="calc-btn" id="calcDeltav">Calculate</button>
+              <div class="calc-result" id="deltavResult">
+                <div class="calc-result-item">
+                  <span class="calc-result-label">ΔV1 (Burn)</span>
+                  <span class="calc-result-value" id="deltav1">--</span>
+                </div>
+                <div class="calc-result-item">
+                  <span class="calc-result-label">ΔV2 (Burn)</span>
+                  <span class="calc-result-value" id="deltav2">--</span>
+                </div>
+                <div class="calc-result-item">
+                  <span class="calc-result-label">Total ΔV</span>
+                  <span class="calc-result-value" id="deltavTotal">--</span>
+                </div>
+                <div class="calc-result-item">
+                  <span class="calc-result-label">Transfer Time</span>
+                  <span class="calc-result-value" id="transferTime">--</span>
+                </div>
+              </div>
+              <div class="calc-formula">ΔV = Isp·g₀·ln(m₀/mf) — Tsiolkovsky Rocket Eq.</div>
+            </div>
+          </div>
+
+          <!-- ISS Tracker -->
+          <div class="calc-card iss-tracker">
+            <h3><i data-lucide="satellite"></i> ISS Live Tracker</h3>
+            <div class="iss-map" id="issMap">
+              <svg viewBox="0 0 800 400" id="worldMap">
+                <defs>
+                  <linearGradient id="oceanGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" style="stop-color:#0a1628"/>
+                    <stop offset="100%" style="stop-color:#0f2140"/>
+                  </linearGradient>
+                </defs>
+                <rect width="800" height="400" fill="url(#oceanGradient)"/>
+                <!-- Simplified world map -->
+                <path d="M150,120 Q200,100 250,110 T350,100 Q400,90 450,100 T550,90 Q600,80 650,100 L680,150 Q650,180 600,170 T500,180 Q450,200 400,190 T300,200 Q250,220 200,200 L150,180 Z" fill="#1a3a5c" opacity="0.6"/>
+                <path d="M500,200 Q550,220 600,230 T700,250 Q720,280 680,300 L620,290 Q580,270 550,280 T480,290 Q450,310 400,300 L380,260 Q420,240 460,250 T500,200 Z" fill="#1a3a5c" opacity="0.6"/>
+                <path d="M100,280 Q150,300 200,290 T280,300 Q300,320 280,340 L220,350 Q180,340 150,330 T100,310 Z" fill="#1a3a5c" opacity="0.6"/>
+                <!-- Grid lines -->
+                <g stroke="rgba(0,212,255,0.1)" stroke-width="1">
+                  <line x1="0" y1="100" x2="800" y2="100"/>
+                  <line x1="0" y1="200" x2="800" y2="200"/>
+                  <line x1="0" y1="300" x2="800" y2="300"/>
+                  <line x1="200" y1="0" x2="200" y2="400"/>
+                  <line x1="400" y1="0" x2="400" y2="400"/>
+                  <line x1="600" y1="0" x2="600" y2="400"/>
+                </g>
+              </svg>
+              <div class="iss-dot" id="issDot"></div>
+            </div>
+            <div class="iss-data">
+              <div class="iss-data-item">
+                <div class="iss-data-label">Latitude</div>
+                <div class="iss-data-value" id="issLat">--</div>
+              </div>
+              <div class="iss-data-item">
+                <div class="iss-data-label">Longitude</div>
+                <div class="iss-data-value" id="issLon">--</div>
+              </div>
+              <div class="iss-data-item">
+                <div class="iss-data-label">Altitude</div>
+                <div class="iss-data-value" id="issAlt">--</div>
+              </div>
+              <div class="iss-data-item">
+                <div class="iss-data-label">Velocity</div>
+                <div class="iss-data-value" id="issVel">--</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Distance Calculator -->
+          <div class="calc-card">
+            <h3><i data-lucide="ruler"></i> Distance / Light Travel</h3>
+            <div class="calc-form">
+              <div class="calc-input-group">
+                <label>Distance</label>
+                <input type="number" id="distanceValue" placeholder="e.g., 1" value="1">
+              </div>
+              <div class="calc-input-group">
+                <label>Unit</label>
+                <select id="distanceUnit">
+                  <option value="au">AU</option>
+                  <option value="km">Kilometers</option>
+                  <option value="ly">Light-years</option>
+                </select>
+              </div>
+              <button class="calc-btn" id="calcDistance">Calculate</button>
+              <div class="calc-result" id="distanceResult">
+                <div class="calc-result-item">
+                  <span class="calc-result-label">Light Travel Time</span>
+                  <span class="calc-result-value" id="lightTime">--</span>
+                </div>
+                <div class="calc-result-item">
+                  <span class="calc-result-label">Radio Signal Delay</span>
+                  <span class="calc-result-value" id="radioDelay">--</span>
+                </div>
+                <div class="calc-result-item">
+                  <span class="calc-result-label">Earth-Moon Distances</span>
+                  <span class="calc-result-value" id="moonDist">--</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rocket Equation -->
+          <div class="calc-card">
+            <h3><i data-lucide="flame"></i> Rocket Equation</h3>
+            <div class="calc-form">
+              <div class="calc-input-group">
+                <label>Initial Mass (kg)</label>
+                <input type="number" id="rocketM0" placeholder="e.g., 500000" value="500000">
+              </div>
+              <div class="calc-input-group">
+                <label>Final Mass (kg)</label>
+                <input type="number" id="rocketMf" placeholder="e.g., 100000" value="100000">
+              </div>
+              <div class="calc-input-group">
+                <label>Specific Impulse (s)</label>
+                <input type="number" id="rocketIsp" placeholder="e.g., 450" value="450">
+              </div>
+              <button class="calc-btn" id="calcRocket">Calculate</button>
+              <div class="calc-result" id="rocketResult">
+                <div class="calc-result-item">
+                  <span class="calc-result-label">Delta-V</span>
+                  <span class="calc-result-value" id="rocketDeltav">--</span>
+                </div>
+                <div class="calc-result-item">
+                  <span class="calc-result-label">Mass Ratio</span>
+                  <span class="calc-result-value" id="massRatio">--</span>
+                </div>
+                <div class="calc-result-item">
+                  <span class="calc-result-label">Propellant Mass</span>
+                  <span class="calc-result-value" id="propMass">--</span>
+                </div>
+              </div>
+              <div class="calc-formula">ΔV = Isp·g₀·ln(m₀/mf)</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Launches -->
+      <section id="launches">
+        <div class="launches-list" id="launchesList"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Bar -->
+    <nav class="tab-bar">
+      <button class="tab-btn active" data-tab="feedWall">
+        <i data-lucide="rss"></i>
+        <span>Feed</span>
+      </button>
+      <button class="tab-btn" data-tab="analytics">
+        <i data-lucide="bar-chart-2"></i>
+        <span>Charts</span>
+      </button>
+      <button class="tab-btn" data-tab="calcLab">
+        <i data-lucide="calculator"></i>
+        <span>Calc</span>
+      </button>
+      <button class="tab-btn" data-tab="launches">
+        <i data-lucide="rocket"></i>
+        <span>Launches</span>
+      </button>
+    </nav>
+
+    <!-- Settings Overlay -->
+    <div class="settings-overlay" id="settingsOverlay">
+      <div class="settings-panel">
+        <div class="settings-header">
+          <h2>Settings</h2>
+          <button class="settings-close" id="settingsClose">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div class="settings-content">
+          <div class="settings-group">
+            <div class="settings-group-title">Appearance</div>
+            <div class="settings-item">
+              <span class="settings-item-label">Dark Mode</span>
+              <div class="settings-toggle active" id="settingsDarkMode"></div>
+            </div>
+            <div class="settings-item">
+              <span class="settings-item-label">Large Font</span>
+              <div class="settings-toggle" id="settingsLargeFont"></div>
+            </div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title">Data</div>
+            <div class="settings-item">
+              <span class="settings-item-label">Refresh Interval</span>
+              <select class="settings-select" id="settingsRefresh">
+                <option value="5">5 minutes</option>
+                <option value="15" selected>15 minutes</option>
+                <option value="30">30 minutes</option>
+                <option value="60">60 minutes</option>
+              </select>
+            </div>
+            <div class="settings-item">
+              <span class="settings-item-label">Max Articles</span>
+              <select class="settings-select" id="settingsMaxArticles">
+                <option value="10">10</option>
+                <option value="25" selected>25</option>
+                <option value="50">50</option>
+              </select>
+            </div>
+          </div>
+          <button class="settings-btn" id="clearCache">Clear Cache</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== CONFIGURATION ====================
+    const CORS_PROXY = 'https://api.allorigins.win/get?url=';
+    const CORS_PROXY_FALLBACK = 'https://corsproxy.io/?';
+    const ISS_API = 'https://api.wheretheiss.at/v1/satellites/25544';
+    const LAUNCHES_API = 'https://ll.thespacedevs.com/2.2.0/launch/upcoming/?format=json&limit=10';
+
+    const AGENCY_COLORS = {
+      'NASA': '#FC3D21',
+      'ESA': '#003399',
+      'SpaceX': '#CCCCCC',
+      'JAXA': '#007AC0',
+      'ISRO': '#FF9500',
+      'Roscosmos': '#CC0000',
+      'Blue Origin': '#232F3E',
+      'Rocket Lab': '#E8B400',
+      'Arianespace': '#0050A0',
+      'Virgin': '#ED1C24',
+      'SpaceNews': '#00D4FF',
+      'Space.com': '#7B2FBE',
+      'NASASpaceFlight': '#FF6B35',
+      'Planetary Society': '#3A86FF',
+      'default': '#39FF87'
+    };
+
+    const FEED_SOURCES = [
+      { name: 'NASA News', url: 'https://www.nasa.gov/rss/dyn/breaking_news.rss', agency: 'NASA' },
+      { name: 'NASA Image of Day', url: 'https://www.nasa.gov/rss/dyn/lg_image_of_the_day.rss', agency: 'NASA' },
+      { name: 'ESA Top News', url: 'https://www.esa.int/rssfeed/Our_Activities/Space_News', agency: 'ESA' },
+      { name: 'ESA Space Science', url: 'https://www.esa.int/rssfeed/Our_Activities/Space_Science', agency: 'ESA' },
+      { name: 'JAXA News', url: 'https://global.jaxa.jp/rss/news.rss', agency: 'JAXA' },
+      { name: 'NASASpaceflight', url: 'https://www.nasaspaceflight.com/feed/', agency: 'NASASpaceFlight' },
+      { name: 'SpaceNews', url: 'https://spacenews.com/feed/', agency: 'SpaceNews' },
+      { name: 'Space.com', url: 'https://www.space.com/feeds/all', agency: 'Space.com' },
+      { name: 'The Planetary Society', url: 'https://www.planetary.org/feed.xml', agency: 'Planetary Society' },
+      { name: 'SpaceWeather', url: 'https://spaceweather.com/rss.xml', agency: 'SpaceWeather' },
+      { name: 'Spaceflight Now', url: 'https://spaceflightnow.com/feed/', agency: 'Spaceflight Now' },
+      { name: 'Phys.org Space', url: 'https://phys.org/rss-feed/space-news/', agency: 'Phys.org' }
+    ];
+
+    // ==================== STATE ====================
+    let state = {
+      feeds: [],
+      filteredFeeds: [],
+      currentFilter: 'all',
+      searchQuery: '',
+      currentPage: 0,
+      itemsPerPage: 20,
+      feedStatus: {},
+      lastUpdated: null,
+      theme: 'dark',
+      largeFont: false,
+      refreshInterval: 15,
+      maxArticles: 25,
+      charts: {}
+    };
+
+    // ==================== UTILITIES ====================
+    function generateStars() {
+      const starField = document.getElementById('starField');
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      if (!isDark) {
+        starField.innerHTML = '';
+        return;
+      }
+      
+      let html = '';
+      for (let i = 0; i < 100; i++) {
+        const x = Math.random() * 100;
+        const y = Math.random() * 100;
+        const size = Math.random() * 2 + 1;
+        const duration = Math.random() * 3 + 2;
+        const baseOpacity = Math.random() * 0.3 + 0.1;
+        const peakOpacity = Math.random() * 0.6 + 0.4;
+        
+        html += `<div class="star" style="left:${x}%;top:${y}%;width:${size}px;height:${size}px;--duration:${duration}s;--base-opacity:${baseOpacity};--peak-opacity:${peakOpacity}"></div>`;
+      }
+      starField.innerHTML = html;
+    }
+
+    function formatRelativeTime(date) {
+      const now = new Date();
+      const diff = now - date;
+      const minutes = Math.floor(diff / 60000);
+      const hours = Math.floor(diff / 3600000);
+      const days = Math.floor(diff / 86400000);
+
+      if (minutes < 1) return 'Just now';
+      if (minutes < 60) return `${minutes}m ago`;
+      if (hours < 24) return `${hours}h ago`;
+      return `${days}d ago`;
+    }
+
+    function stripHtml(html) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html;
+      return tmp.textContent || tmp.innerText || '';
+    }
+
+    function truncate(str, length = 200) {
+      if (str.length <= length) return str;
+      return str.substring(0, length).trim() + '...';
+    }
+
+    function detectCategory(title, description) {
+      const text = (title + ' ' + description).toLowerCase();
+      if (text.includes('launch') || text.includes('liftoff') || text.includes('mission')) return 'LAUNCHES';
+      if (text.includes('mars') || text.includes('rover') || text.includes('perseverance')) return 'EXPLORATION';
+      if (text.includes('moon') || text.includes('artemis') || text.includes('lunar')) return 'EXPLORATION';
+      if (text.includes('iss') || text.includes('station') || text.includes('astronaut')) return 'SCIENCE';
+      if (text.includes('satellite') || text.includes('constellation') || text.includes('starlink')) return 'SCIENCE';
+      if (text.includes('science') || text.includes('research') || text.includes('experiment')) return 'SCIENCE';
+      return 'NEWS';
+    }
+
+    function getAgencyColor(agency) {
+      return AGENCY_COLORS[agency] || AGENCY_COLORS.default;
+    }
+
+    // ==================== RSS FETCHING ====================
+    async function fetchFeed(url, agency) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+
+      try {
+        const proxyUrl = CORS_PROXY + encodeURIComponent(url);
+        const res = await fetch(proxyUrl, { signal: controller.signal });
+        const data = await res.json();
+        clearTimeout(timeout);
+        return { success: true, data: data.contents, agency };
+      } catch (e) {
+        clearTimeout(timeout);
+        // Try fallback proxy
+        try {
+          const fallback = CORS_PROXY_FALLBACK + encodeURIComponent(url);
+          const res2 = await fetch(fallback, { signal: controller.signal });
+          const text = await res2.text();
+          return { success: true, data: text, agency };
+        } catch (e2) {
+          return { success: false, error: e2.message, agency };
+        }
+      }
+    }
+
+    function parseRSS(xmlString, agency) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(xmlString, 'text/xml');
+      const items = [];
+
+      // Check if it's RSS or Atom
+      const rssItems = doc.querySelectorAll('item');
+      const atomEntries = doc.querySelectorAll('entry');
+
+      if (rssItems.length > 0) {
+        rssItems.forEach(item => {
+          const title = item.querySelector('title')?.textContent || '';
+          const link = item.querySelector('link')?.textContent || item.querySelector('link')?.getAttribute('href') || '';
+          const description = item.querySelector('description')?.textContent || item.querySelector('summary')?.textContent || '';
+          const pubDate = item.querySelector('pubDate')?.textContent || '';
+          const author = item.querySelector('author')?.textContent || item.querySelector('dc\\:creator')?.textContent || '';
+          const category = item.querySelector('category')?.textContent || '';
+          
+          // Try to get image
+          let image = '';
+          const mediaContent = item.querySelector('media\\:content, content');
+          if (mediaContent) image = mediaContent.getAttribute('url') || '';
+          if (!image) {
+            const enclosure = item.querySelector('enclosure');
+            if (enclosure && enclosure.getAttribute('type')?.startsWith('image')) {
+              image = enclosure.getAttribute('url') || '';
+            }
+          }
+          if (!image) {
+            const imgMatch = description.match(/<img[^>]+src=["']([^"']+)["']/);
+            if (imgMatch) image = imgMatch[1];
+          }
+
+          if (title) {
+            items.push({
+              title,
+              link,
+              description: truncate(stripHtml(description)),
+              pubDate: pubDate ? new Date(pubDate) : new Date(),
+              author,
+              category,
+              image,
+              agency,
+              categoryType: detectCategory(title, description)
+            });
+          }
+        });
+      } else if (atomEntries.length > 0) {
+        atomEntries.forEach(entry => {
+          const title = entry.querySelector('title')?.textContent || '';
+          const link = entry.querySelector('link')?.getAttribute('href') || '';
+          const summary = entry.querySelector('summary')?.textContent || entry.querySelector('content')?.textContent || '';
+          const updated = entry.querySelector('updated')?.textContent || entry.querySelector('published')?.textContent || '';
+          const author = entry.querySelector('author name')?.textContent || '';
+          const category = entry.querySelector('category')?.getAttribute('term') || '';
+
+          let image = '';
+          const mediaContent = entry.querySelector('media\\:content, content');
+          if (mediaContent) image = mediaContent.getAttribute('url') || '';
+
+          if (title) {
+            items.push({
+              title,
+              link,
+              description: truncate(stripHtml(summary)),
+              pubDate: updated ? new Date(updated) : new Date(),
+              author,
+              category,
+              image,
+              agency,
+              categoryType: detectCategory(title, summary)
+            });
+          }
+        });
+      }
+
+      return items;
+    }
+
+    async function fetchAllFeeds() {
+      const results = await Promise.allSettled(
+        FEED_SOURCES.map(source => fetchFeed(source.url, source.agency))
+      );
+
+      const allItems = [];
+      const status = {};
+
+      results.forEach((result, index) => {
+        const source = FEED_SOURCES[index];
+        if (result.status === 'fulfilled' && result.value.success) {
+          try {
+            const items = parseRSS(result.value.data, source.agency);
+            allItems.push(...items);
+            status[source.name] = { status: 'online', count: items.length };
+          } catch (e) {
+            status[source.name] = { status: 'offline', error: 'Parse error' };
+          }
+        } else {
+          status[source.name] = { status: 'offline', error: result.reason || 'Failed' };
+        }
+      });
+
+      // Deduplicate by URL
+      const seen = new Set();
+      const uniqueItems = allItems.filter(item => {
+        if (seen.has(item.link)) return false;
+        seen.add(item.link);
+        return true;
+      });
+
+      // Sort by date
+      uniqueItems.sort((a, b) => b.pubDate - a.pubDate);
+
+      return { items: uniqueItems, status };
+    }
+
+    // ==================== CACHE ====================
+    function getCacheKey() {
+      return 'cosmos_feed_cache';
+    }
+
+    function getCache() {
+      try {
+        const cache = localStorage.getItem(getCacheKey());
+        if (cache) {
+          const parsed = JSON.parse(cache);
+          const ttl = state.refreshInterval * 60 * 1000;
+          if (Date.now() - parsed.timestamp < ttl) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function setCache(items, status) {
+      try {
+        localStorage.setItem(getCacheKey(), JSON.stringify({
+          timestamp: Date.now(),
+          items,
+          status
+        }));
+      } catch (e) {}
+    }
+
+    // ==================== RENDERING ====================
+    function renderFeedCard(item, index) {
+      const color = getAgencyColor(item.agency);
+      return `
+        <article class="feed-card" style="--agency-color:${color};animation-delay:${index * 0.05}s">
+          ${item.image ? `<img class="feed-card-image" src="${item.image}" alt="" loading="lazy" onerror="this.style.display='none'">` : ''}
+          <div class="feed-card-content">
+            <div class="feed-card-header">
+              <span class="feed-card-agency">${item.agency}</span>
+              <span class="feed-card-date">${formatRelativeTime(item.pubDate)}</span>
+            </div>
+            <h3 class="feed-card-title">
+              <a href="${item.link}" target="_blank" rel="noopener">${item.title}</a>
+            </h3>
+            <p class="feed-card-excerpt">${item.description}</p>
+            <div class="feed-card-footer">
+              <span class="feed-card-category">${item.categoryType}</span>
+              <a href="${item.link}" class="feed-card-link" target="_blank" rel="noopener">
+                Read more <i data-lucide="external-link" style="width:12px;height:12px;"></i>
+              </a>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderSkeletonCards(count = 6) {
+      let html = '';
+      for (let i = 0; i < count; i++) {
+        html += `
+          <div class="skeleton-card">
+            <div class="skeleton-image"></div>
+            <div class="skeleton-content">
+              <div class="skeleton-line title"></div>
+              <div class="skeleton-line text"></div>
+              <div class="skeleton-line text-2"></div>
+            </div>
+          </div>
+        `;
+      }
+      return html;
+    }
+
+    function renderFeedGrid() {
+      const grid = document.getElementById('feedGrid');
+      const start = state.currentPage * state.itemsPerPage;
+      const end = start + state.itemsPerPage;
+      const items = state.filteredFeeds.slice(start, end);
+
+      if (state.currentPage === 0) {
+        grid.innerHTML = items.map((item, i) => renderFeedCard(item, i)).join('');
+      } else {
+        grid.innerHTML += items.map((item, i) => renderFeedCard(item, i + start)).join('');
+      }
+
+      // Show/hide load more
+      const loadMore = document.getElementById('loadMore');
+      if (end >= state.filteredFeeds.length) {
+        loadMore.classList.add('hidden');
+      } else {
+        loadMore.classList.remove('hidden');
+      }
+
+      lucide.createIcons();
+    }
+
+    function renderFeedStatus() {
+      const list = document.getElementById('feedStatusList');
+      const status = state.feedStatus;
+      
+      let html = '';
+      for (const [name, data] of Object.entries(status)) {
+        const statusClass = data.status === 'online' ? 'online' : data.status === 'delayed' ? 'delayed' : 'offline';
+        const statusText = data.status === 'online' ? '✓' : data.status === 'delayed' ? '⚠' : '✗';
+        const countText = data.count ? `${data.count} articles` : 'Unavailable';
+        html += `
+          <div class="feed-status-item">
+            <span class="status-icon ${statusClass}"></span>
+            <span>${name}</span>
+            <span style="color:var(--text-muted)">${countText}</span>
+          </div>
+        `;
+      }
+      list.innerHTML = html;
+    }
+
+    function filterFeeds() {
+      let filtered = [...state.feeds];
+
+      // Apply category filter
+      if (state.currentFilter !== 'all') {
+        if (state.currentFilter === 'LAUNCHES' || state.currentFilter === 'SCIENCE' || state.currentFilter === 'EXPLORATION') {
+          filtered = filtered.filter(item => item.categoryType === state.currentFilter);
+        } else {
+          filtered = filtered.filter(item => item.agency.includes(state.currentFilter));
+        }
+      }
+
+      // Apply search
+      if (state.searchQuery) {
+        const query = state.searchQuery.toLowerCase();
+        filtered = filtered.filter(item => 
+          item.title.toLowerCase().includes(query) || 
+          item.description.toLowerCase().includes(query)
+        );
+      }
+
+      state.filteredFeeds = filtered;
+      state.currentPage = 0;
+      renderFeedGrid();
+    }
+
+    // ==================== CHARTS ====================
+    function initCharts() {
+      const isDark = state.theme === 'dark';
+      const textColor = isDark ? '#7a9bb5' : '#3a5a78';
+      const gridColor = isDark ? 'rgba(0, 212, 255, 0.1)' : 'rgba(0, 119, 168, 0.1)';
+
+      // Agency Activity (Doughnut)
+      const agencyCounts = {};
+      state.feeds.forEach(item => {
+        agencyCounts[item.agency] = (agencyCounts[item.agency] || 0) + 1;
+      });
+
+      const ctxAgency = document.getElementById('agencyChart');
+      if (ctxAgency) {
+        if (state.charts.agency) state.charts.agency.destroy();
+        state.charts.agency = new Chart(ctxAgency, {
+          type: 'doughnut',
+          data: {
+            labels: Object.keys(agencyCounts),
+            datasets: [{
+              data: Object.values(agencyCounts),
+              backgroundColor: Object.keys(agencyCounts).map(a => getAgencyColor(a)),
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { color: textColor, font: { size: 10 } }
+              }
+            }
+          }
+        });
+      }
+
+      // Timeline (Line)
+      const last14Days = [];
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        last14Days.push(d.toISOString().split('T')[0]);
+      }
+
+      const timelineData = {};
+      last14Days.forEach(day => timelineData[day] = { NASA: 0, ESA: 0, SpaceX: 0, other: 0 });
+      
+      state.feeds.forEach(item => {
+        const day = item.pubDate.toISOString().split('T')[0];
+        if (timelineData[day]) {
+          if (item.agency.includes('NASA')) timelineData[day].NASA++;
+          else if (item.agency.includes('ESA')) timelineData[day].ESA++;
+          else if (item.agency.includes('SpaceX')) timelineData[day].SpaceX++;
+          else timelineData[day].other++;
+        }
+      });
+
+      const ctxTimeline = document.getElementById('timelineChart');
+      if (ctxTimeline) {
+        if (state.charts.timeline) state.charts.timeline.destroy();
+        state.charts.timeline = new Chart(ctxTimeline, {
+          type: 'line',
+          data: {
+            labels: last14Days.map(d => d.slice(5)),
+            datasets: [
+              { label: 'NASA', data: last14Days.map(d => timelineData[d].NASA), borderColor: '#FC3D21', backgroundColor: 'rgba(252, 61, 33, 0.1)', fill: true },
+              { label: 'ESA', data: last14Days.map(d => timelineData[d].ESA), borderColor: '#003399', backgroundColor: 'rgba(0, 51, 153, 0.1)', fill: true },
+              { label: 'SpaceX', data: last14Days.map(d => timelineData[d].SpaceX), borderColor: '#CCCCCC', backgroundColor: 'rgba(204, 204, 204, 0.1)', fill: true },
+              { label: 'Other', data: last14Days.map(d => timelineData[d].other), borderColor: '#39FF87', backgroundColor: 'rgba(57, 255, 135, 0.1)', fill: true }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { ticks: { color: textColor }, grid: { color: gridColor } },
+              y: { ticks: { color: textColor }, grid: { color: gridColor } }
+            },
+            plugins: {
+              legend: { labels: { color: textColor, font: { size: 10 } } }
+            }
+          }
+        });
+      }
+
+      // Categories (Horizontal Bar)
+      const categoryCounts = { LAUNCHES: 0, EXPLORATION: 0, SCIENCE: 0, NEWS: 0 };
+      state.feeds.forEach(item => {
+        categoryCounts[item.categoryType] = (categoryCounts[item.categoryType] || 0) + 1;
+      });
+
+      const ctxCategory = document.getElementById('categoryChart');
+      if (ctxCategory) {
+        if (state.charts.category) state.charts.category.destroy();
+        state.charts.category = new Chart(ctxCategory, {
+          type: 'bar',
+          data: {
+            labels: Object.keys(categoryCounts),
+            datasets: [{
+              data: Object.values(categoryCounts),
+              backgroundColor: ['#00d4ff', '#ff6b35', '#39ff87', '#7a9bb5']
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { ticks: { color: textColor }, grid: { color: gridColor } },
+              y: { ticks: { color: textColor }, grid: { display: false } }
+            },
+            plugins: { legend: { display: false } }
+          }
+        });
+      }
+
+      // Launch Frequency (Bar)
+      const last6Months = [];
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date();
+        d.setMonth(d.getMonth() - i);
+        last6Months.push(d.toISOString().slice(0, 7));
+      }
+
+      const launchCounts = last6Months.map(m => {
+        return state.feeds.filter(item => {
+          const itemMonth = item.pubDate.toISOString().slice(0, 7);
+          const isLaunch = item.title.toLowerCase().includes('launch') || 
+                          item.title.toLowerCase().includes('liftoff') ||
+                          item.title.toLowerCase().includes('mission');
+          return itemMonth === m && isLaunch;
+        }).length;
+      });
+
+      const ctxLaunch = document.getElementById('launchChart');
+      if (ctxLaunch) {
+        if (state.charts.launch) state.charts.launch.destroy();
+        state.charts.launch = new Chart(ctxLaunch, {
+          type: 'bar',
+          data: {
+            labels: last6Months.map(m => m.slice(5)),
+            datasets: [{
+              data: launchCounts,
+              backgroundColor: '#ff6b35'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { ticks: { color: textColor }, grid: { display: false } },
+              y: { ticks: { color: textColor }, grid: { color: gridColor } }
+            },
+            plugins: { legend: { display: false } }
+          }
+        });
+      }
+    }
+
+    // ==================== ISS TRACKER ====================
+    let issInterval = null;
+
+    async function updateISSPosition() {
+      try {
+        const res = await fetch(ISS_API);
+        const data = await res.json();
+
+        const lat = data.latitude.toFixed(4);
+        const lon = data.altitude.toFixed(4) > 180 ? 
+          (data.longitude > 180 ? data.longitude - 360 : data.longitude).toFixed(4) :
+          data.longitude.toFixed(4);
+        const alt = data.altitude.toFixed(1);
+        const vel = data.velocity.toFixed(1);
+
+        document.getElementById('issLat').textContent = `${lat}°`;
+        document.getElementById('issLon').textContent = `${lon}°`;
+        document.getElementById('issAlt').textContent = `${alt} km`;
+        document.getElementById('issVel').textContent = `${vel} km/h`;
+
+        // Map position (simple Mercator projection)
+        const mapWidth = 800;
+        const mapHeight = 400;
+        const x = ((parseFloat(lon) + 180) / 360) * mapWidth;
+        const y = ((90 - parseFloat(lat)) / 180) * mapHeight;
+
+        const issDot = document.getElementById('issDot');
+        issDot.style.left = `${x}px`;
+        issDot.style.top = `${y}px`;
+      } catch (e) {
+        console.error('ISS tracking error:', e);
+      }
+    }
+
+    function startISSTracker() {
+      updateISSPosition();
+      if (issInterval) clearInterval(issInterval);
+      issInterval = setInterval(updateISSPosition, 5000);
+    }
+
+    // ==================== LAUNCHES ====================
+    let launchIntervals = [];
+
+    async function fetchLaunches() {
+      try {
+        const res = await fetch(LAUNCHES_API);
+        const data = await res.json();
+        renderLaunches(data.results || []);
+      } catch (e) {
+        console.error('Launches fetch error:', e);
+        document.getElementById('launchesList').innerHTML = '<p style="text-align:center;color:var(--text-muted)">Unable to load launches</p>';
+      }
+    }
+
+    function renderLaunches(launches) {
+      const list = document.getElementById('launchesList');
+      
+      let html = '';
+      launches.forEach((launch, index) => {
+        const status = launch.status?.name?.toUpperCase() || 'TBD';
+        const statusClass = status.includes('GO') ? 'go' : status.includes('TBD') ? 'tbd' : status.includes('SUCCESS') ? 'success' : status.includes('FAILURE') ? 'failure' : 'hold';
+        const windowStart = launch.window_start ? new Date(launch.window_start) : null;
+        const rocket = launch.rocket?.configuration?.name || 'Unknown';
+        const mission = launch.mission?.name || '';
+        const description = launch.mission?.description || '';
+        const site = launch.pad?.location?.name || launch.pad?.name || 'Unknown';
+        const agency = launch.launch_service_provider?.name || '';
+
+        html += `
+          <div class="launch-card" data-index="${index}">
+            <div class="launch-card-header" onclick="toggleLaunch(${index})">
+              <span class="launch-status ${statusClass}">${status}</span>
+              <span style="font-weight:600">${launch.name}</span>
+              <i data-lucide="chevron-down" style="width:20px;height:20px;color:var(--text-muted)"></i>
+            </div>
+            <div class="launch-card-content">
+              <div class="launch-meta">
+                <div class="launch-meta-item">
+                  <i data-lucide="rocket"></i>
+                  <span>${rocket}</span>
+                </div>
+                <div class="launch-meta-item">
+                  <i data-lucide="map-pin"></i>
+                  <span>${site}</span>
+                </div>
+                <div class="launch-meta-item">
+                  <i data-lucide="building"></i>
+                  <span>${agency}</span>
+                </div>
+              </div>
+              ${windowStart ? `
+                <div class="launch-countdown" id="countdown-${index}">
+                  <div class="countdown-unit">
+                    <div class="countdown-value" data-unit="days">--</div>
+                    <div class="countdown-label">Days</div>
+                  </div>
+                  <div class="countdown-unit">
+                    <div class="countdown-value" data-unit="hours">--</div>
+                    <div class="countdown-label">Hours</div>
+                  </div>
+                  <div class="countdown-unit">
+                    <div class="countdown-value" data-unit="minutes">--</div>
+                    <div class="countdown-label">Minutes</div>
+                  </div>
+                  <div class="countdown-unit">
+                    <div class="countdown-value" data-unit="seconds">--</div>
+                    <div class="countdown-label">Seconds</div>
+                  </div>
+                </div>
+              ` : ''}
+              ${mission ? `<p class="launch-description"><strong>Mission:</strong> ${mission}</p>` : ''}
+            </div>
+            <div class="launch-details">
+              ${description ? `<p class="launch-description">${description}</p>` : '<p class="launch-description">No description available.</p>'}
+            </div>
+          </div>
+        `;
+      });
+
+      list.innerHTML = html;
+      lucide.createIcons();
+
+      // Start countdown timers
+      launchIntervals.forEach(i => clearInterval(i));
+      launchIntervals = [];
+
+      launches.forEach((launch, index) => {
+        if (launch.window_start) {
+          const updateCountdown = () => {
+            const now = new Date();
+            const target = new Date(launch.window_start);
+            const diff = target - now;
+
+            if (diff <= 0) {
+              const el = document.querySelector(`#countdown-${index}`);
+              if (el) el.innerHTML = '<div class="countdown-value" style="grid-column:1/-1">LAUNCHED</div>';
+              clearInterval(launchIntervals[index]);
+              return;
+            }
+
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+            const container = document.getElementById(`countdown-${index}`);
+            if (container) {
+              container.querySelector('[data-unit="days"]').textContent = days;
+              container.querySelector('[data-unit="hours"]').textContent = hours;
+              container.querySelector('[data-unit="minutes"]').textContent = minutes;
+              container.querySelector('[data-unit="seconds"]').textContent = seconds;
+            }
+          };
+
+          updateCountdown();
+          launchIntervals[index] = setInterval(updateCountdown, 1000);
+        }
+      });
+    }
+
+    function toggleLaunch(index) {
+      const card = document.querySelector(`.launch-card[data-index="${index}"]`);
+      card.classList.toggle('expanded');
+    }
+
+    // ==================== CALCULATIONS ====================
+    const GRAVITATIONAL_PARAMETERS = {
+      earth: 398600.4418,
+      moon: 4902.8,
+      sun: 132712440018,
+      mars: 42828.3,
+      jupiter: 126686534
+    };
+
+    const ESCAPE_VELOCITIES = {
+      earth: 11.186,
+      moon: 2.38,
+      sun: 617.5,
+      mars: 5.027,
+      jupiter: 59.5
+    };
+
+    function calculateOrbitalPeriod() {
+      const a = parseFloat(document.getElementById('orbitalAxis').value);
+      const body = document.getElementById('orbitalBody').value;
+      const mu = GRAVITATIONAL_PARAMETERS[body];
+
+      // T = 2π√(a³/μ)
+      const T = 2 * Math.PI * Math.sqrt(Math.pow(a, 3) / mu);
+      // v = √(μ/a)
+      const v = Math.sqrt(mu / a);
+      const ve = ESCAPE_VELOCITIES[body];
+
+      document.getElementById('orbitalPeriod').textContent = `${(T / 60).toFixed(1)} min`;
+      document.getElementById('orbitalVelocity').textContent = `${v.toFixed(2)} km/s`;
+      document.getElementById('escapeVelocity').textContent = `${ve.toFixed(2)} km/s`;
+    }
+
+    function calculateDeltav() {
+      const r1 = parseFloat(document.getElementById('currentAlt').value) + 6371;
+      const r2 = parseFloat(document.getElementById('targetAlt').value) + 6371;
+      const body = document.getElementById('deltavBody').value;
+      const mu = GRAVITATIONAL_PARAMETERS[body];
+
+      // Hohmann transfer
+      // Δv1 = √(μ/r1) * (√(2r2/(r1+r2)) - 1)
+      const dv1 = Math.sqrt(mu / r1) * (Math.sqrt(2 * r2 / (r1 + r2)) - 1);
+      // Δv2 = √(μ/r2) * (1 - √(2r1/(r1+r2)))
+      const dv2 = Math.sqrt(mu / r2) * (1 - Math.sqrt(2 * r1 / (r1 + r2)));
+      const total = dv1 + dv2;
+
+      // Transfer time: T = π√((r1+r2)³/μ)
+      const T = Math.PI * Math.sqrt(Math.pow(r1 + r2, 3) / mu);
+
+      document.getElementById('deltav1').textContent = `${dv1.toFixed(2)} km/s`;
+      document.getElementById('deltav2').textContent = `${dv2.toFixed(2)} km/s`;
+      document.getElementById('deltavTotal').textContent = `${total.toFixed(2)} km/s`;
+      document.getElementById('transferTime').textContent = `${(T / 3600).toFixed(1)} hours`;
+    }
+
+    function calculateDistance() {
+      const value = parseFloat(document.getElementById('distanceValue').value);
+      const unit = document.getElementById('distanceUnit').value;
+
+      // Convert to km
+      let km;
+      if (unit === 'au') km = value * 149597870.7;
+      else if (unit === 'ly') km = value * 9460730472580.8;
+      else km = value;
+
+      // Light travel time
+      const lightSeconds = km / 299792.458;
+      let lightTime;
+      if (lightSeconds < 60) lightTime = `${lightSeconds.toFixed(2)} sec`;
+      else if (lightSeconds < 3600) lightTime = `${(lightSeconds / 60).toFixed(2)} min`;
+      else if (lightSeconds < 86400) lightTime = `${(lightSeconds / 3600).toFixed(2)} hours`;
+      else lightTime = `${(lightSeconds / 86400).toFixed(2)} days`;
+
+      // Radio delay (same as light)
+      document.getElementById('lightTime').textContent = lightTime;
+      document.getElementById('radioDelay').textContent = lightTime;
+
+      // Earth-Moon distances (384400 km)
+      document.getElementById('moonDist').textContent = (km / 384400).toFixed(2);
+    }
+
+    function calculateRocket() {
+      const m0 = parseFloat(document.getElementById('rocketM0').value);
+      const mf = parseFloat(document.getElementById('rocketMf').value);
+      const isp = parseFloat(document.getElementById('rocketIsp').value);
+      const g0 = 9.81;
+
+      // Δv = Isp * g0 * ln(m0/mf)
+      const deltav = isp * g0 * Math.log(m0 / mf);
+      const massRatio = m0 / mf;
+      const propMass = m0 - mf;
+
+      document.getElementById('rocketDeltav').textContent = `${deltav.toFixed(0)} m/s`;
+      document.getElementById('massRatio').textContent = massRatio.toFixed(2);
+      document.getElementById('propMass').textContent = `${(propMass / 1000).toFixed(1)} t`;
+    }
+
+    // ==================== SETTINGS ====================
+    function loadSettings() {
+      try {
+        const settings = JSON.parse(localStorage.getItem('cosmos_settings') || '{}');
+        state.theme = settings.theme || 'dark';
+        state.largeFont = settings.largeFont || false;
+        state.refreshInterval = settings.refreshInterval || 15;
+        state.maxArticles = settings.maxArticles || 25;
+      } catch (e) {}
+
+      // Apply settings
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.getElementById('settingsDarkMode').classList.toggle('active', state.theme === 'dark');
+      document.getElementById('settingsLargeFont').classList.toggle('active', state.largeFont);
+      document.getElementById('settingsRefresh').value = state.refreshInterval;
+      document.getElementById('settingsMaxArticles').value = state.maxArticles;
+
+      updateThemeIcon();
+      generateStars();
+    }
+
+    function saveSettings() {
+      localStorage.setItem('cosmos_settings', JSON.stringify({
+        theme: state.theme,
+        largeFont: state.largeFont,
+        refreshInterval: state.refreshInterval,
+        maxArticles: state.maxArticles
+      }));
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.getElementById('settingsDarkMode').classList.toggle('active', state.theme === 'dark');
+      updateThemeIcon();
+      generateStars();
+      saveSettings();
+      
+      // Reinitialize charts with new colors
+      if (state.feeds.length > 0) {
+        initCharts();
+      }
+    }
+
+    function updateThemeIcon() {
+      const icon = document.getElementById('themeIcon');
+      icon.setAttribute('data-lucide', state.theme === 'dark' ? 'moon' : 'sun');
+      lucide.createIcons();
+    }
+
+    // ==================== EVENT HANDLERS ====================
+    function setupEventListeners() {
+      // Tab navigation
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.tab;
+          
+          // Update active tab button
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          
+          // Show section
+          document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+          document.getElementById(tab).classList.add('active');
+
+          // Initialize charts if analytics tab
+          if (tab === 'analytics' && state.feeds.length > 0) {
+            setTimeout(initCharts, 100);
+          }
+
+          // Start ISS tracker if calc lab
+          if (tab === 'calcLab') {
+            startISSTracker();
+          }
+
+          // Fetch launches if launches tab
+          if (tab === 'launches') {
+            fetchLaunches();
+          }
+        });
+      });
+
+      // Filter buttons
+      document.getElementById('filterBar').addEventListener('click', (e) => {
+        if (e.target.classList.contains('filter-btn')) {
+          document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+          e.target.classList.add('active');
+          state.currentFilter = e.target.dataset.filter;
+          filterFeeds();
+        }
+      });
+
+      // Search
+      let searchTimeout;
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+          state.searchQuery = e.target.value;
+          filterFeeds();
+        }, 300);
+      });
+
+      // Load more
+      document.getElementById('loadMoreBtn').addEventListener('click', () => {
+        state.currentPage++;
+        renderFeedGrid();
+      });
+
+      // Theme toggle
+      document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+      document.getElementById('settingsDarkMode').addEventListener('click', toggleTheme);
+
+      // Settings
+      document.getElementById('settingsBtn').addEventListener('click', () => {
+        document.getElementById('settingsOverlay').classList.add('active');
+      });
+      document.getElementById('settingsClose').addEventListener('click', () => {
+        document.getElementById('settingsOverlay').classList.remove('active');
+      });
+      document.getElementById('settingsOverlay').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) {
+          document.getElementById('settingsOverlay').classList.remove('active');
+        }
+      });
+
+      // Settings toggles
+      document.getElementById('settingsLargeFont').addEventListener('click', function() {
+        this.classList.toggle('active');
+        state.largeFont = this.classList.contains('active');
+        saveSettings();
+      });
+
+      document.getElementById('settingsRefresh').addEventListener('change', function() {
+        state.refreshInterval = parseInt(this.value);
+        saveSettings();
+      });
+
+      document.getElementById('settingsMaxArticles').addEventListener('change', function() {
+        state.maxArticles = parseInt(this.value);
+        saveSettings();
+      });
+
+      document.getElementById('clearCache').addEventListener('click', () => {
+        localStorage.removeItem(getCacheKey());
+        location.reload();
+      });
+
+      // Feed status toggle
+      document.getElementById('feedStatusHeader').addEventListener('click', () => {
+        const bar = document.getElementById('feedStatusBar');
+        bar.classList.toggle('collapsed');
+        bar.classList.toggle('expanded');
+        const chevron = document.getElementById('statusChevron');
+        chevron.style.transform = bar.classList.contains('expanded') ? 'rotate(180deg)' : '';
+      });
+
+      // Calculation buttons
+      document.getElementById('calcOrbital').addEventListener('click', calculateOrbitalPeriod);
+      document.getElementById('calcDeltav').addEventListener('click', calculateDeltav);
+      document.getElementById('calcDistance').addEventListener('click', calculateDistance);
+      document.getElementById('calcRocket').addEventListener('click', calculateRocket);
+    }
+
+    // ==================== INITIALIZATION ====================
+    async function init() {
+      // Load settings
+      loadSettings();
+
+      // Setup events
+      setupEventListeners();
+
+      // Show loading
+      const loadingText = document.getElementById('loadingText');
+      const loadingSubtext = document.getElementById('loadingSubtext');
+
+      // Check cache first
+      const cache = getCache();
+      if (cache) {
+        state.feeds = cache.items;
+        state.feedStatus = cache.status;
+        state.lastUpdated = cache.timestamp;
+        updateLastUpdated();
+        renderFeedStatus();
+        filterFeeds();
+        
+        loadingText.textContent = 'FEEDS ACQUIRED';
+        loadingSubtext.textContent = 'Loading from cache';
+        await new Promise(r => setTimeout(r, 500));
+        document.getElementById('loading-screen').classList.add('hidden');
+        return;
+      }
+
+      // Fetch feeds
+      loadingText.textContent = 'PARSING TELEMETRY...';
+      
+      try {
+        const { items, status } = await fetchAllFeeds();
+        state.feeds = items;
+        state.feedStatus = status;
+        state.lastUpdated = Date.now();
+        
+        setCache(items, status);
+        updateLastUpdated();
+        renderFeedStatus();
+        filterFeeds();
+        
+        loadingText.textContent = 'FEEDS ACQUIRED';
+        loadingSubtext.textContent = `${items.length} articles loaded`;
+        await new Promise(r => setTimeout(r, 800));
+      } catch (e) {
+        loadingText.textContent = 'CONNECTION ERROR';
+        loadingSubtext.textContent = 'Showing cached data';
+        await new Promise(r => setTimeout(r, 1000));
+      }
+
+      document.getElementById('loading-screen').classList.add('hidden');
+    }
+
+    function updateLastUpdated() {
+      if (state.lastUpdated) {
+        const el = document.getElementById('lastUpdated');
+        el.textContent = `Updated ${formatRelativeTime(new Date(state.lastUpdated))}`;
+      }
+    }
+
+    // Make toggleLaunch global
+    window.toggleLaunch = toggleLaunch;
+
+    // Start
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
