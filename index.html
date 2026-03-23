@@ -77,6 +77,10 @@
       scroll-behavior: smooth;
     }
 
+    html.large-font {
+      font-size: 18px;
+    }
+
     body {
       font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg-primary);
@@ -2255,9 +2259,7 @@
         const data = await res.json();
 
         const lat = data.latitude.toFixed(4);
-        const lon = data.altitude.toFixed(4) > 180 ? 
-          (data.longitude > 180 ? data.longitude - 360 : data.longitude).toFixed(4) :
-          data.longitude.toFixed(4);
+        const lon = (data.longitude > 180 ? data.longitude - 360 : data.longitude).toFixed(4);
         const alt = data.altitude.toFixed(1);
         const vel = data.velocity.toFixed(1);
 
@@ -2520,6 +2522,7 @@
 
       // Apply settings
       document.documentElement.setAttribute('data-theme', state.theme);
+      document.documentElement.classList.toggle('large-font', state.largeFont);
       document.getElementById('settingsDarkMode').classList.toggle('active', state.theme === 'dark');
       document.getElementById('settingsLargeFont').classList.toggle('active', state.largeFont);
       document.getElementById('settingsRefresh').value = state.refreshInterval;
@@ -2637,6 +2640,7 @@
       document.getElementById('settingsLargeFont').addEventListener('click', function() {
         this.classList.toggle('active');
         state.largeFont = this.classList.contains('active');
+        document.documentElement.classList.toggle('large-font', state.largeFont);
         saveSettings();
       });
 
@@ -2658,8 +2662,16 @@
       // Feed status toggle
       document.getElementById('feedStatusHeader').addEventListener('click', () => {
         const bar = document.getElementById('feedStatusBar');
-        bar.classList.toggle('collapsed');
-        bar.classList.toggle('expanded');
+        const isCollapsed = bar.classList.contains('collapsed');
+        
+        if (isCollapsed) {
+          bar.classList.remove('collapsed');
+          bar.classList.add('expanded');
+        } else {
+          bar.classList.add('collapsed');
+          bar.classList.remove('expanded');
+        }
+        
         const chevron = document.getElementById('statusChevron');
         chevron.style.transform = bar.classList.contains('expanded') ? 'rotate(180deg)' : '';
       });
@@ -2669,6 +2681,107 @@
       document.getElementById('calcDeltav').addEventListener('click', calculateDeltav);
       document.getElementById('calcDistance').addEventListener('click', calculateDistance);
       document.getElementById('calcRocket').addEventListener('click', calculateRocket);
+    }
+
+    // ==================== INITIALIZATION ====================
+    function loadDemoFeeds(status) {
+      const demoItems = [
+        {
+          title: 'NASA Releases New Images of Mars Rover Perseverance',
+          link: 'https://www.nasa.gov',
+          description: 'The Perseverance rover has captured stunning new images from the Jezero Crater, revealing previously undiscovered geological formations that could provide insights into Mars\' ancient climate.',
+          pubDate: new Date(Date.now() - 2 * 60 * 60 * 1000),
+          author: 'NASA',
+          category: '',
+          image: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="160"%3E%3Crect fill="%230a1628" width="400" height="160"/%3E%3Ctext x="50%25" y="50%25" font-size="16" fill="%2300d4ff" text-anchor="middle" dominant-baseline="middle"%3EMars Rover Perseverance%3C/text%3E%3C/svg%3E',
+          agency: 'NASA',
+          categoryType: 'EXPLORATION'
+        },
+        {
+          title: 'ESA Announces New Climate Satellite Mission',
+          link: 'https://www.esa.int',
+          description: 'The European Space Agency has unveiled plans for a groundbreaking Earth observation mission that will monitor climate change impacts with unprecedented accuracy across multiple spectral bands.',
+          pubDate: new Date(Date.now() - 4 * 60 * 60 * 1000),
+          author: 'ESA',
+          category: '',
+          image: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="160"%3E%3Crect fill="%23001f5c" width="400" height="160"/%3E%3Ctext x="50%25" y="50%25" font-size="16" fill="%233399ff" text-anchor="middle" dominant-baseline="middle"%3EESA Climate Mission%3C/text%3E%3C/svg%3E',
+          agency: 'ESA',
+          categoryType: 'SCIENCE'
+        },
+        {
+          title: 'SpaceX Successfully Launches Starlink Mega Constellation',
+          link: 'https://www.spacex.com',
+          description: 'SpaceX has completed another successful launch of 54 Starlink satellites, bringing the total constellation closer to full global coverage and enabling high-speed internet access to remote regions.',
+          pubDate: new Date(Date.now() - 8 * 60 * 60 * 1000),
+          author: 'SpaceX',
+          category: '',
+          image: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="160"%3E%3Crect fill="%23222222" width="400" height="160"/%3E%3Ctext x="50%25" y="50%25" font-size="16" fill="%23cccccc" text-anchor="middle" dominant-baseline="middle"%3EStarlink Launch%3C/text%3E%3C/svg%3E',
+          agency: 'SpaceX',
+          categoryType: 'LAUNCHES'
+        },
+        {
+          title: 'ISS Hosts International Collaborative Experiment Series',
+          link: 'https://www.esa.int',
+          description: 'Scientists from five space agencies are conducting experiments on the International Space Station to study protein crystal growth and its applications in treating diseases. Results are expected by end of quarter.',
+          pubDate: new Date(Date.now() - 12 * 60 * 60 * 1000),
+          author: 'NASA/ESA',
+          category: '',
+          image: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="160"%3E%3Crect fill="%230a1628" width="400" height="160"/%3E%3Ctext x="50%25" y="50%25" font-size="16" fill="%2300d4ff" text-anchor="middle" dominant-baseline="middle"%3EISS Research%3C/text%3E%3C/svg%3E',
+          agency: 'NASA',
+          categoryType: 'SCIENCE'
+        },
+        {
+          title: 'JAXA Confirms Lunar Exploration Milestone',
+          link: 'https://www.jaxa.jp',
+          description: 'Japan\'s space agency JAXA has successfully demonstrated advanced moon landing technology, paving the way for future crewed missions and establishing a sustainable lunar research station.',
+          pubDate: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
+          author: 'JAXA',
+          category: '',
+          image: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="160"%3E%3Crect fill="%23003d70" width="400" height="160"/%3E%3Ctext x="50%25" y="50%25" font-size="16" fill="%2300a8ff" text-anchor="middle" dominant-baseline="middle"%3ELunar Mission%3C/text%3E%3C/svg%3E',
+          agency: 'JAXA',
+          categoryType: 'EXPLORATION'
+        },
+        {
+          title: 'SpaceWeather Alert: Solar Activity Increases',
+          link: 'https://spaceweather.com',
+          description: 'Solar activity has increased significantly this week with multiple coronal mass ejections recorded. Auroras are expected to be visible at higher latitudes. Satellites operators should exercise caution.',
+          pubDate: new Date(Date.now() - 3 * 60 * 60 * 1000),
+          author: 'NOAA',
+          category: '',
+          image: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="160"%3E%3Crect fill="%231a0a00" width="400" height="160"/%3E%3Ctext x="50%25" y="50%25" font-size="16" fill="%23ff6b35" text-anchor="middle" dominant-baseline="middle"%3ESolar Activity%3C/text%3E%3C/svg%3E',
+          agency: 'SpaceNews',
+          categoryType: 'SCIENCE'
+        },
+        {
+          title: 'Blue Origin Schedules New Shepard Suborbital Flight',
+          link: 'https://www.blueorigin.com',
+          description: 'Blue Origin has announced the date for its next New Shepard flight, offering six seats to private space tourists eager to experience weightlessness and view the curvature of Earth.',
+          pubDate: new Date(Date.now() - 6 * 60 * 60 * 1000),
+          author: 'Blue Origin',
+          category: '',
+          image: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="160"%3E%3Crect fill="%23001a33" width="400" height="160"/%3E%3Ctext x="50%25" y="50%25" font-size="16" fill="%2300d4ff" text-anchor="middle" dominant-baseline="middle"%3ENew Shepard%3C/text%3E%3C/svg%3E',
+          agency: 'Blue Origin',
+          categoryType: 'LAUNCHES'
+        },
+        {
+          title: 'Rocket Lab Successfully Launches Electron Mission',
+          link: 'https://www.rocketlabusa.com',
+          description: 'Rocket Lab\'s Electron rocket has successfully delivered multiple small satellites to orbit, demonstrating its capability as a reliable dedicated launch provider for the smallsat industry.',
+          pubDate: new Date(Date.now() - 5 * 60 * 60 * 1000),
+          author: 'Rocket Lab',
+          category: '',
+          image: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="160"%3E%3Crect fill="%231a0a0a" width="400" height="160"/%3E%3Ctext x="50%25" y="50%25" font-size="16" fill="%23ffb800" text-anchor="middle" dominant-baseline="middle"%3EElectron Rocket%3C/text%3E%3C/svg%3E',
+          agency: 'Rocket Lab',
+          categoryType: 'LAUNCHES'
+        }
+      ];
+
+      state.feeds = demoItems;
+      state.feedStatus = status;
+      state.lastUpdated = Date.now();
+      updateLastUpdated();
+      renderFeedStatus();
+      filterFeeds();
     }
 
     // ==================== INITIALIZATION ====================
@@ -2705,21 +2818,32 @@
       
       try {
         const { items, status } = await fetchAllFeeds();
-        state.feeds = items;
-        state.feedStatus = status;
-        state.lastUpdated = Date.now();
         
-        setCache(items, status);
-        updateLastUpdated();
-        renderFeedStatus();
-        filterFeeds();
+        if (items.length === 0) {
+          // No items loaded, show demo data
+          loadDemoFeeds(status);
+          loadingText.textContent = 'DEMO MODE';
+          loadingSubtext.textContent = 'Feed sources unavailable - showing sample data';
+        } else {
+          state.feeds = items;
+          state.feedStatus = status;
+          state.lastUpdated = Date.now();
+          
+          setCache(items, status);
+          updateLastUpdated();
+          renderFeedStatus();
+          filterFeeds();
+          
+          loadingText.textContent = 'FEEDS ACQUIRED';
+          loadingSubtext.textContent = `${items.length} articles loaded`;
+        }
         
-        loadingText.textContent = 'FEEDS ACQUIRED';
-        loadingSubtext.textContent = `${items.length} articles loaded`;
         await new Promise(r => setTimeout(r, 800));
       } catch (e) {
-        loadingText.textContent = 'CONNECTION ERROR';
-        loadingSubtext.textContent = 'Showing cached data';
+        console.error('Feed loading error:', e);
+        loadDemoFeeds({});
+        loadingText.textContent = 'DEMO MODE';
+        loadingSubtext.textContent = 'Unable to connect - showing sample data';
         await new Promise(r => setTimeout(r, 1000));
       }
 
