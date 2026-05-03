@@ -75,6 +75,7 @@
       font-size: 16px;
       -webkit-text-size-adjust: 100%;
       scroll-behavior: smooth;
+      overflow-x: hidden;
     }
 
     html.large-font {
@@ -258,6 +259,16 @@
       border-color: #ffee55;
       color: #ffee55;
       box-shadow: 0 0 10px rgba(255, 221, 0, 0.3);
+    }
+
+    /* Hide BMC label on small screens — icon only */
+    @media (max-width: 520px) {
+      .bmc-btn {
+        padding: 6px 8px;
+      }
+      .bmc-btn .bmc-label {
+        display: none;
+      }
     }
 
     .last-updated {
@@ -1363,7 +1374,7 @@
           <span class="last-updated" id="lastUpdated"></span>
           <a class="bmc-btn" href="https://buymeacoffee.com/muracciolei" target="_blank" rel="noopener noreferrer" aria-label="Buy me a coffee">
             <i data-lucide="coffee"></i>
-            Buy me a coffee
+            <span class="bmc-label">Buy me a coffee</span>
           </a>
           <button class="header-btn" id="themeToggle" aria-label="Toggle theme">
             <i data-lucide="moon" id="themeIcon"></i>
