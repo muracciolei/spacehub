@@ -235,6 +235,31 @@
       color: var(--accent-cyan);
     }
 
+    .bmc-btn {
+      background: var(--bg-card);
+      border: 1px solid #ffdd00;
+      border-radius: 8px;
+      padding: 6px 12px;
+      color: #ffdd00;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .bmc-btn:hover {
+      background: rgba(255, 221, 0, 0.12);
+      border-color: #ffee55;
+      color: #ffee55;
+      box-shadow: 0 0 10px rgba(255, 221, 0, 0.3);
+    }
+
     .last-updated {
       font-size: 0.7rem;
       color: var(--text-muted);
@@ -1336,6 +1361,10 @@
         </div>
         <div class="header-actions">
           <span class="last-updated" id="lastUpdated"></span>
+          <a class="bmc-btn" href="https://buymeacoffee.com/muracciolei" target="_blank" rel="noopener noreferrer" aria-label="Buy me a coffee">
+            <i data-lucide="coffee"></i>
+            Buy me a coffee
+          </a>
           <button class="header-btn" id="themeToggle" aria-label="Toggle theme">
             <i data-lucide="moon" id="themeIcon"></i>
           </button>
